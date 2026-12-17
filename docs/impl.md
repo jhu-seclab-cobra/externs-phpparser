@@ -8,7 +8,7 @@
 - **[php]** `json_encode` depth — default 512; an AST nested deeper (about 600 chained `.` operations) throws `JsonException: Maximum stack depth exceeded` under `JSON_THROW_ON_ERROR`. The parameter is a C `int`: `PHP_INT_MAX` overflows and fails at once, `2147483647` is the largest value. The encoder recurses in C, and since PHP 8.3 it checks the native stack and reports an overflow as the same depth error: at depth `2147483647` on an 8 MB stack a `.` chain of 3241 operations encodes and one of 3272 fails. The bound moves with the host stack size, so no depth argument removes it.
 - **[php]** `JsonSerializable::jsonSerialize()` — php-parser's `NodeAbstract` returns `['nodeType' => …] + get_object_vars($this)`: one level, children left as objects, `attributes` (declared on the parent class) right after `nodeType`.
 - **[php]** `json_encode` array form — a JSON array when the keys are `0 … n-1` in order (empty included), else an object with string member names (`[1 => 1]` → `{"1":1}`). `array_is_list` (PHP 8.1) states the same rule but is newer than `MIN_PHP_VERSION`. A float that is infinite or NaN throws `Inf and NaN cannot be JSON encoded`. `json_decode('1e999')` returns `INF`: the number overflows a double to infinity.
-- **[php-parser]** Parsing and `NodeTraverser` need no native stack: the parser is table-driven and userland recursion runs in the VM. A 200000-operation chain parses and resolves names; at the default `memory_limit` of 128 MB a 50000-operation chain exhausts memory in `NodeTraverser`.
+- **[php-parser]** Even when parsing succeeds, `NodeTraverser` can exhaust PHP’s `memory_limit` while resolving names in a deeply nested expression.
 - **[php]** `Phar::loadPhar($path, $alias)` then `require 'phar://<alias>/vendor/autoload.php'` — loads the php-parser PHAR whatever its file name; `phar://<path>/...` alone fails for a file name with no extension. The bundled PHAR's own alias is `php-parser.phar`.
 - **[php-parser]** `Node::getType()` — returns `nodeType` string: class name without `PhpParser\Node\` prefix, `\` → `_`, no trailing `_` for reserved keywords (e.g. `Scalar\Int_` → `Scalar_Int`).
 - **[java.nio.file]** `Files.move(stage, target, ATOMIC_MOVE)` — throws `AtomicMoveNotSupportedException` on filesystems without atomic rename; retry with `REPLACE_EXISTING`.
@@ -47,7 +47,7 @@
 - `DumpType.JSON` (`--json-dump`) yields the JSON AST consumed downstream.
 - Parser output file (`BinaryResult.output`) contains raw JSON prepended with `====> File ...` header lines, which the wrapper script writes to stderr as `php-parse` does. Downstream parser must skip non-JSON prefix.
 - The wrapper script runs the operations in command-line order, as `php-parse` does: `--resolve-names` before the dump flag resolves names first.
-- Error recovery mode (`--with-recovery`): parser inserts `Expr_Error` placeholder nodes instead of throwing.
+- With `--with-recovery`, a partial AST can contain `Expr_Error` placeholders. If parsing returns `null`, the wrapper exits with code `0` after diagnostics and emits no AST. See [output checks](llms/php-parser-guide.md#gotchas).
 - Output cache keys on the command line, not file content; a changed file under the same path is a cache hit.
 
 ### NameResolver
@@ -58,9 +58,4 @@
 - The caller resolves `self` and `parent` using the current class declaration.
 - `static` → cannot resolve statically (runtime late binding).
 - The caller resolves unqualified functions and constants using `namespacedName` and its own declaration lookup.
-- Full resolution table and AST format details: [php-parser-guide.md](llms/php-parser-guide.md).
-
-### ConstExprEvaluator
-
-- `PhpParser\ConstExprEvaluator` — library class, not exposed via CLI. Evaluates constant expressions (`1+2` → `3`, string concat, array literals).
-- Requires custom fallback for `ConstFetch`, `ClassConstFetch`, and magic constants. Not integrated into the `BinPhpParser` CLI pipeline.
+- See the [name resolution usage notes](llms/php-parser-guide.md#gotchas) and the [AST reference](research/index.md).

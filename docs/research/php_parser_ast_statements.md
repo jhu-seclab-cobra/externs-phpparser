@@ -8,6 +8,8 @@ Statement (`Stmt_*`) nodes and the non-expression structural nodes they contain,
 
 ### Declarations
 
+`TypeNode` denotes `Identifier | Name | NullableType | UnionType | IntersectionType`.
+
 | nodeType | Subnodes |
 |----------|----------|
 | `Stmt_Namespace` | `name: Name?`, `stmts: Stmt[]` |
@@ -25,8 +27,6 @@ Statement (`Stmt_*`) nodes and the non-expression structural nodes they contain,
 | `Stmt_Const` | `consts: Const[]` |
 | `Stmt_TraitUse` | `traits: Name[]`, `adaptations: TraitUseAdaptation[]` |
 | `Stmt_Declare` | `declares: DeclareItem[]`, `stmts: Stmt[]?` |
-
-> **TypeNode** = `Identifier | Name | NullableType | UnionType | IntersectionType`
 
 ### Control Flow
 

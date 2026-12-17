@@ -138,9 +138,9 @@ All cast nodes have subnode: `expr: Expr`
 
 ### Magic Constants
 
-All have no subnodes:
+PHP-Parser 5.7.0 emits the following magic constant nodes without subnodes.
 
-`Scalar_MagicConst_Line`, `Scalar_MagicConst_File`, `Scalar_MagicConst_Dir`, `Scalar_MagicConst_Function`, `Scalar_MagicConst_Class`, `Scalar_MagicConst_Method`, `Scalar_MagicConst_Namespace`, `Scalar_MagicConst_Trait`
+`Scalar_MagicConst_Line`, `Scalar_MagicConst_File`, `Scalar_MagicConst_Dir`, `Scalar_MagicConst_Function`, `Scalar_MagicConst_Class`, `Scalar_MagicConst_Method`, `Scalar_MagicConst_Namespace`, `Scalar_MagicConst_Trait`, `Scalar_MagicConst_Property`
 
 ---
 

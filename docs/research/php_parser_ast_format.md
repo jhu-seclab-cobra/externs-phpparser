@@ -8,18 +8,36 @@ Each node serializes with `nodeType`, its actual `attributes` object, and type-s
 
 ## JSON Structure
 
+For `<?php function foo() {}`, the first element of the JSON dump is the following node.
+
 ```json
 {
     "nodeType": "Stmt_Function",
     "attributes": {
-        "startLine": 1, "endLine": 5,
-        "startTokenPos": 0, "endTokenPos": 20,
-        "startFilePos": 0, "endFilePos": 80,
-        "comments": []
+        "startLine": 1,
+        "startTokenPos": 1,
+        "startFilePos": 6,
+        "endLine": 1,
+        "endTokenPos": 8,
+        "endFilePos": 22
     },
-    "name": { "nodeType": "Identifier", "name": "foo", "attributes": { ... } },
+    "byRef": false,
+    "name": {
+        "nodeType": "Identifier",
+        "attributes": {
+            "startLine": 1,
+            "startTokenPos": 3,
+            "startFilePos": 15,
+            "endLine": 1,
+            "endTokenPos": 3,
+            "endFilePos": 17
+        },
+        "name": "foo"
+    },
     "params": [],
-    "stmts": []
+    "returnType": null,
+    "stmts": [],
+    "attrGroups": []
 }
 ```
 
