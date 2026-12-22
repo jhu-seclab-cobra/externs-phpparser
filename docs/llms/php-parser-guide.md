@@ -32,7 +32,7 @@ println(result.output.readText())
 ## Gotchas
 
 - Skip diagnostic and operation-header lines before decoding the expected payload; output is not a standalone JSON file.
-- Recovery can exit `0` with no AST when the parser returns no statements; require a JSON payload before decoding.
-- Name resolution leaves `self`, `parent`, `static`, and unqualified function/constant names for caller lookup. Unqualified functions/constants carry a namespace-prefixed `namespacedName` attribute.
+- With recovery enabled, a `null` parse result ends the process with code `0` and no dump. An empty statement list produces `[]` in a JSON dump. Check for the payload before decoding.
+- Resolve `self`, `parent` and `static` in class context. For an unqualified function or constant without an import in a named namespace, look up `attributes.namespacedName` first, then try the global name. The resolver handles imported names and unqualified references in the global namespace.
 - `Name.name` is one backslash-separated string. `Name_FullyQualified` represents resolved names; `Stmt_Namespace` and `Stmt_Use` remain in the output.
 - Name resolution resolves namespace-relative names; it does not decide late static binding.
