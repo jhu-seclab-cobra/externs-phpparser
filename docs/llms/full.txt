@@ -24,7 +24,7 @@
 | [full.txt](full.txt) | Concatenated entry and module pages |
 # Parser API
 
-> External PHP binary management and AST parsing via nikic/PHP-Parser v5.7.0.
+> Configure a PHP interpreter and parse a source file with [PHP-Parser](../impl.md#libraries).
 
 ## Quick Start
 
@@ -42,9 +42,11 @@ println(result.code)
 
 ## API
 
+The top-level constant **`PARSER_VERSION: String`** identifies the bundled PHP-Parser release.
+
 ### BinPhpParser
 
-- **`BinPhpParser(phpBinary: File? = null, parserBinary: File? = null)`** — Construct parser. Resolves PHP binary (bundled ZIP > system PATH) and publishes the bundled dump script `php_parse.php`. Pass explicit binaries to override; `parserBinary` must be a php-parser PHAR. Raises `ExternalBinaryNotFoundException` if no PHP found; raises `ExternalBinaryInvalidException` if `phpBinary` is below PHP 7.4.
+- **`BinPhpParser(phpBinary: File? = null, parserBinary: File? = null)`** — Supply an executable PHP CLI with Phar support and a readable, compatible parser PHAR or use [discovery](../design.md#binphpparser). Both explicit and `PATH` interpreters require PHP 7.4 or later. A failed version probe raises `ExternalBinaryInvalidException`. Missing required resources raise `ExternalBinaryNotFoundException`.
 - **`target: File`** — PHP source file to parse. Required. Raises `ExternalBinaryArgumentMissException` if unset at `execute()`.
 - **`dumpType: DumpType`** — Output format. Values: `S_EXPR` (default), `VAR`, `JSON`. `DumpType.opt` holds the CLI flag.
 - **`doPrettyPrint: Boolean`** — Enable `--pretty-print`. Default `false`.
@@ -56,14 +58,15 @@ println(result.code)
 
 ### AbcBinary (superclass)
 
-- **`execute(): BinaryResult`** — Run the external binary. Returns cached result if `doCacheOutput` is `true` and cache hit. Returns code `-1` after the fixed 1-minute timeout; the timeout is not configurable.
+- **`getCommandArray(): Array<String>`** — Build the command. For `BinPhpParser`, an unset `target` raises `ExternalBinaryArgumentMissException`.
+- **`execute(): BinaryResult`** — Reuse cached output or run the command. The fixed one-minute timeout returns `-1` after cleanup. I/O failures and interruptions propagate.
 - **`doCacheOutput: Boolean`** — Cache output by command content hash. Default `false`.
 - **`workTmpDir: Path`** — Working directory for output and cache files. Default `{java.io.tmpdir}/cobra/binaries/BinPhpParser`.
 
 ### BinaryResult
 
 - **`BinaryResult(code: Int, output: File)`** — Execution outcome.
-  - `code`: `0` = success, `-1` = timeout, other values = process exit code.
+  - `code` is the exit code, `0` on cache reuse or `-1` on timeout. Check for the requested payload.
   - `output`: `File` containing stdout+stderr.
 
 ### Top-Level Functions
@@ -89,23 +92,22 @@ println(result.code)
 | JSON dump | `DumpType.JSON` | `--json-dump` | Compact JSON array of Stmt nodes with `nodeType` + `attributes` + subnodes, no nesting depth limit; each byte `XX` outside UTF-8 uses `\udcxx`, offsets index the unchanged file |
 | Dump var | `DumpType.VAR` | `--var-dump` | PHP `var_dump()` output for exact structure inspection |
 | Pretty print | `doPrettyPrint` | `--pretty-print` | Regenerate PHP source from AST (round-trip test) |
-| Name resolution | `doResolveName` | `--resolve-names` | Apply `NameResolver` visitor — resolves use/alias/namespace names to FQN |
+| Name resolution | `doResolveName` | `--resolve-names` | Resolve references using namespace and import declarations. See [remaining names](php-parser-guide.md#gotchas). |
 | Column info | `doWithColInfo` | `--with-column-info` | Add column numbers to error messages |
-| Positions | `doWithPositions` | `--with-positions` | Add `startFilePos`/`endFilePos` to node dumps |
+| Positions | `doWithPositions` | `--with-positions` | Show available line and column ranges in `S_EXPR`. JSON byte positions are independent of this flag. |
 | Recovery | `doWithRecovery` | `--with-recovery` | Request a partial AST. See [recovery outcomes](../impl.md#binphpparser). |
 
 - Construction extracts resources under the initial `workTmpDir`; assigning the property afterward changes output and cache placement, not resolved binary paths.
 - System property `java.io.tmpdir` sets the default `workTmpDir` root.
-- Environment variable `PATH` is searched for `php` when no bundled build matches the host.
+- Discovery falls back to the first executable `php` on `PATH` when no bundled build is available. It must be PHP 7.4 or later. On Windows aarch64, [static inspection of the checksum comparison](../design.md#binphpparser) shows that a missing file can bypass this fallback. Supply `phpBinary` explicitly on that platform.
 
 ## Gotchas
 
 - Construction resolves binaries eagerly. Fails fast if no PHP available.
-- `executeWith { }` restores target, dump type and five flags on every exit; changes to `workTmpDir` and `doCacheOutput` persist.
 - Output caching keys on the command, not file content. Changing file content without changing its path does not invalidate the cache.
 - Only code `0` results are cached; recovery can exit `0` with diagnostics and no AST, so validate the expected payload before decoding.
 - Bundled PHP: macOS x86_64/aarch64, Linux x86_64/aarch64, Windows x86_64.
-- `--resolve-names` does not resolve `self`/`parent`/`static` or unqualified function/constant names. See the usage notes in [php-parser-guide.md](php-parser-guide.md).
+- See [names requiring caller lookup](php-parser-guide.md#gotchas).
 # Parser output usage
 
 > Caller requirements for reading parser output and unresolved names.
@@ -140,7 +142,7 @@ println(result.output.readText())
 ## Gotchas
 
 - Skip diagnostic and operation-header lines before decoding the expected payload; output is not a standalone JSON file.
-- Recovery can exit `0` with no AST when the parser returns no statements; require a JSON payload before decoding.
-- Name resolution leaves `self`, `parent`, `static`, and unqualified function/constant names for caller lookup. Unqualified functions/constants carry a namespace-prefixed `namespacedName` attribute.
+- With recovery enabled, a `null` parse result ends the process with code `0` and no dump. An empty statement list produces `[]` in a JSON dump. Check for the payload before decoding.
+- Resolve `self`, `parent` and `static` in class context. For an unqualified function or constant without an import in a named namespace, look up `attributes.namespacedName` first, then try the global name. The resolver handles imported names and unqualified references in the global namespace.
 - `Name.name` is one backslash-separated string. `Name_FullyQualified` represents resolved names; `Stmt_Namespace` and `Stmt_Use` remain in the output.
 - Name resolution resolves namespace-relative names; it does not decide late static binding.

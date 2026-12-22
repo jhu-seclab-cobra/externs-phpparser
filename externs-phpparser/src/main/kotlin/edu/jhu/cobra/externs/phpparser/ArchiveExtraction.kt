@@ -23,8 +23,8 @@ private const val CRC_BUFFER_SIZE = 16384
 /**
  * Extracts the first ZIP entry matching one of [fromZipPath] to [toOutPath].
  *
- * The entry is published atomically, so concurrent readers — including other JVMs extracting the
- * same archive — only ever observe an absent or complete [toOutPath], never a partially written one.
+ * The move to [toOutPath] is atomic when supported. Otherwise, extraction uses
+ * ordinary replacement.
  *
  * @throws ExternalBinaryNotFoundException when no entry matches any of [fromZipPath].
  */
@@ -48,8 +48,8 @@ public fun extractFileFromZip(
 /**
  * Writes [inputStream] to [toOutPath], creating its parent directories.
  *
- * The content is staged as a unique sibling file and moved into place atomically, so concurrent
- * readers only ever observe an absent or complete [toOutPath], never a partially written one.
+ * Stages the content in a unique sibling file and requests an atomic move to [toOutPath].
+ * If the file system does not support atomic moves, the move uses ordinary replacement.
  */
 internal fun publishFile(
     inputStream: InputStream,
