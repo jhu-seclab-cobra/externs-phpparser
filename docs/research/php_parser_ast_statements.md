@@ -10,6 +10,8 @@ Statement (`Stmt_*`) nodes and the non-expression structural nodes they contain,
 
 `TypeNode` denotes `Identifier | Name | NullableType | UnionType | IntersectionType`.
 
+In the declaration rows and `Const`, `namespacedName` is an optional serialized property. Name resolution sets it for named classes, interfaces, traits, enums, functions and namespace constants. It sets the property to `null` for anonymous classes. Before initialization the JSON dump omits the property.
+
 | nodeType | Subnodes |
 |----------|----------|
 | `Stmt_Namespace` | `name: Name?`, `stmts: Stmt[]` |
@@ -24,8 +26,10 @@ Statement (`Stmt_*`) nodes and the non-expression structural nodes they contain,
 | `Stmt_ClassMethod` | `flags: int`, `byRef: bool`, `name: Identifier`, `params: Param[]`, `returnType: TypeNode?`, `stmts: Stmt[]?`, `attrGroups: AttributeGroup[]` |
 | `Stmt_Property` | `flags: int`, `props: PropertyItem[]`, `type: TypeNode?`, `attrGroups: AttributeGroup[]`, `hooks: PropertyHook[]` |
 | `Stmt_ClassConst` | `flags: int`, `consts: Const[]`, `attrGroups: AttributeGroup[]`, `type: TypeNode?` |
-| `Stmt_Const` | `consts: Const[]` |
+| `Stmt_Const` | `consts: Const[]`, `attrGroups: AttributeGroup[]` |
 | `Stmt_TraitUse` | `traits: Name[]`, `adaptations: TraitUseAdaptation[]` |
+| `Stmt_TraitUseAdaptation_Alias` | `trait: Name?`, `method: Identifier`, `newModifier: int?`, `newName: Identifier?` |
+| `Stmt_TraitUseAdaptation_Precedence` | `trait: Name`, `method: Identifier`, `insteadof: Name[]` |
 | `Stmt_Declare` | `declares: DeclareItem[]`, `stmts: Stmt[]?` |
 
 ### Control Flow
@@ -77,7 +81,7 @@ Statement (`Stmt_*`) nodes and the non-expression structural nodes they contain,
 |----------|----------|
 | `Identifier` | `name: string` |
 | `VarLikeIdentifier` | `name: string` |
-| `Param` | `type: TypeNode?`, `byRef: bool`, `variadic: bool`, `var: Expr_Variable`, `default: Expr?`, `flags: int`, `attrGroups: AttributeGroup[]` |
+| `Param` | `type: TypeNode?`, `byRef: bool`, `variadic: bool`, `var: Expr_Variable\|Expr_Error`, `default: Expr?`, `flags: int`, `attrGroups: AttributeGroup[]`, `hooks: PropertyHook[]` |
 | `Arg` | `name: Identifier?`, `value: Expr`, `byRef: bool`, `unpack: bool` |
 | `Const` | `name: Identifier`, `value: Expr`, `namespacedName: Name?` |
 | `ArrayItem` | `key: Expr?`, `value: Expr`, `byRef: bool`, `unpack: bool` |

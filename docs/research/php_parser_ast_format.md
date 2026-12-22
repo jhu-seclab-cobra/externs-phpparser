@@ -2,7 +2,7 @@
 
 JSON serialization of AST nodes produced by [nikic/php-parser](https://github.com/nikic/PHP-Parser) (v5.x).
 
-Each node serializes with `nodeType`, its actual `attributes` object, and type-specific subnodes. An attribute key is present only when recorded on that node.
+Each syntax node has `nodeType`, `attributes` and its initialized fields. Empty attributes serialize as `[]`. Recorded named attributes form an object. Comments have [their own fields](#comment).
 
 ---
 
@@ -56,12 +56,12 @@ For `<?php function foo() {}`, the first element of the JSON dump is the followi
 ### Comment
 
 ```json
-{ "nodeType": "Comment_Doc", "text": "/** ... */", "line": 3, "filePos": 7, "tokenPos": 2, "endLine": 3, "endFilePos": 31, "endTokenPos": 2 }
+{ "nodeType": "Comment_Doc", "text": "/** ... */", "line": 3, "filePos": 7, "tokenPos": 2, "endLine": 3, "endFilePos": 16, "endTokenPos": 2 }
 ```
 
 ---
 
-## JSON Examples
+## JSON examples with selected attributes and no name resolution
 
 ### Function Declaration
 
@@ -105,7 +105,8 @@ For `<?php function foo() {}`, the first element of the JSON dump is the followi
                 },
                 "default": null,
                 "flags": 0,
-                "attrGroups": []
+                "attrGroups": [],
+                "hooks": []
             }
         ],
         "returnType": null,
@@ -127,8 +128,7 @@ For `<?php function foo() {}`, the first element of the JSON dump is the followi
                 ]
             }
         ],
-        "attrGroups": [],
-        "namespacedName": null
+        "attrGroups": []
     }
 ]
 ```

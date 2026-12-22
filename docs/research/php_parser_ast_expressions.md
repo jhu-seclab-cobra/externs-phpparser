@@ -22,11 +22,11 @@ Expression (`Expr_*`), scalar (`Scalar_*`), and name nodes as produced by [nikic
 
 | nodeType | Subnodes |
 |----------|----------|
-| `Expr_FuncCall` | `name: Name\|Expr`, `args: Arg[]` |
-| `Expr_MethodCall` | `var: Expr`, `name: Identifier\|Expr`, `args: Arg[]` |
-| `Expr_NullsafeMethodCall` | `var: Expr`, `name: Identifier\|Expr`, `args: Arg[]` |
-| `Expr_StaticCall` | `class: Name\|Expr`, `name: Identifier\|Expr`, `args: Arg[]` |
-| `Expr_New` | `class: Name\|Expr\|Stmt_Class`, `args: Arg[]` |
+| `Expr_FuncCall` | `name: Name\|Expr`, `args: (Arg\|VariadicPlaceholder)[]` |
+| `Expr_MethodCall` | `var: Expr`, `name: Identifier\|Expr`, `args: (Arg\|VariadicPlaceholder)[]` |
+| `Expr_NullsafeMethodCall` | `var: Expr`, `name: Identifier\|Expr`, `args: (Arg\|VariadicPlaceholder)[]` |
+| `Expr_StaticCall` | `class: Name\|Expr`, `name: Identifier\|Expr`, `args: (Arg\|VariadicPlaceholder)[]` |
+| `Expr_New` | `class: Name\|Expr\|Stmt_Class`, `args: (Arg\|VariadicPlaceholder)[]` |
 
 ### Assignment
 
@@ -66,6 +66,8 @@ All binary op nodes have subnodes: `left: Expr`, `right: Expr`
 
 **Null coalescing**: `Expr_BinaryOp_Coalesce` (??)
 
+**Pipe** `Expr_BinaryOp_Pipe` (`|>`)
+
 ### Unary Operations
 
 | nodeType | Subnodes | Operator |
@@ -84,13 +86,13 @@ All binary op nodes have subnodes: `left: Expr`, `right: Expr`
 
 All cast nodes have subnode: `expr: Expr`
 
-`Expr_Cast_Int`, `Expr_Cast_Double`, `Expr_Cast_String`, `Expr_Cast_Bool`, `Expr_Cast_Array`, `Expr_Cast_Object`, `Expr_Cast_Unset`
+`Expr_Cast_Int`, `Expr_Cast_Double`, `Expr_Cast_String`, `Expr_Cast_Bool`, `Expr_Cast_Array`, `Expr_Cast_Object`, `Expr_Cast_Unset`, `Expr_Cast_Void`
 
 ### Array and List
 
 | nodeType | Subnodes |
 |----------|----------|
-| `Expr_Array` | `items: (ArrayItem\|null)[]` |
+| `Expr_Array` | `items: ArrayItem[]` |
 | `Expr_List` | `items: (ArrayItem\|null)[]` |
 
 ### Closures
@@ -133,12 +135,12 @@ All cast nodes have subnode: `expr: Expr`
 |----------|----------|------------------|
 | `Scalar_Int` | `value: int` | `kind`: 10=decimal, 8=octal, 16=hex, 2=binary |
 | `Scalar_Float` | `value: float` | |
-| `Scalar_String` | `value: string` | `kind`: 1=single, 2=double, 3=heredoc, 4=nowdoc; `rawValue` for heredoc/nowdoc |
+| `Scalar_String` | `value: string` | `kind` is 1 for single quotes, 2 for double quotes, 3 for heredoc and 4 for nowdoc. All four forms record `rawValue`. |
 | `Scalar_InterpolatedString` | `parts: (Expr\|InterpolatedStringPart)[]` | |
 
 ### Magic Constants
 
-PHP-Parser 5.7.0 emits the following magic constant nodes without subnodes.
+The following magic constant nodes have no subnodes.
 
 `Scalar_MagicConst_Line`, `Scalar_MagicConst_File`, `Scalar_MagicConst_Dir`, `Scalar_MagicConst_Function`, `Scalar_MagicConst_Class`, `Scalar_MagicConst_Method`, `Scalar_MagicConst_Namespace`, `Scalar_MagicConst_Trait`, `Scalar_MagicConst_Property`
 
@@ -148,6 +150,6 @@ PHP-Parser 5.7.0 emits the following magic constant nodes without subnodes.
 
 | nodeType | Subnodes | Description |
 |----------|----------|-------------|
-| `Name` | `name: string` | Relative name (`Foo\Bar`) |
-| `Name_FullyQualified` | `name: string` | Fully qualified (`\Foo\Bar`) |
-| `Name_Relative` | `name: string` | Namespace-relative (`namespace\Foo`) |
+| `Name` | `name: string` | Unqualified (`Foo`) or qualified (`Foo\Bar`) without an explicit prefix |
+| `Name_FullyQualified` | `name: string` | Source `\Foo\Bar` stores `Foo\Bar` |
+| `Name_Relative` | `name: string` | Source `namespace\Foo` stores `Foo` |
