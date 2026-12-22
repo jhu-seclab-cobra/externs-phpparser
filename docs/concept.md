@@ -38,12 +38,12 @@ Caller ← exit code and output file ← parser process
 ## Scenarios
 
 - **Typical:** A caller parses a valid file and reads the AST from the output file.
-- **Boundary:** No bundled interpreter is available and the first executable named `php` on PATH is below PHP 7.4: construction fails rather than searching later PATH entries.
-- **Boundary:** A source literal contains an invalid UTF-8 byte: the JSON dump writes that byte `XX` as `\udcxx` while offsets continue to index the original source.
+- **Boundary:** When [interpreter selection](design.md#binphpparser) reaches `PATH`, construction fails if the first executable match is below PHP 7.4, even if a later match qualifies.
+- **Boundary:** A caller uses the [JSON dump](glossary/glossary-dump.md#json-dump) to recover invalid UTF-8 bytes while retaining source byte positions.
 - **Boundary:** A deeply nested concatenation produces deeply nested AST nodes: the JSON writer uses no fixed nesting-depth limit, subject to process time and available memory.
-- **Interaction:** A caller uses [`executeWith`](design.md#binphpparser) to request a JSON dump for one file, then resumes parsing files in the usual output format.
+- **Interaction:** A caller requests a [temporary output format](design.md#binphpparser) for one file and resumes using the previous format.
 
 ## Rationale and Rejected Alternatives
 
 - **Choice:** An explicit stack writes JSON containers so AST depth does not consume the native JSON encoder stack.
-- **Rejected:** Increasing `json_encode`'s depth argument does not remove its native-stack constraint.
+- **Rejected:** Raising the recursive encoder’s [depth limit](impl.md#apis) leaves the native stack bound in place.

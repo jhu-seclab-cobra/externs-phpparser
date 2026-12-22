@@ -25,7 +25,7 @@ Any other object fails the dump: php-parser emits none.
    2. If its cursor is not 0, write `,`. If it is a JSON object, write the key with the same string encoding as a leaf, followed by `:`.
    3. Resolve the value at the cursor and advance the cursor.
    4. A container: write its opening bracket and push its frame. A leaf: write it.
-3. Print the written text. A leaf `json_encode` rejects (a NaN float) throws `JsonException`, which ends the run as an encoding failure.
+3. Print the complete text only after encoding succeeds. On an encoding error, report the diagnostic and exit with code 1 without printing a partial dump.
 
 ## Invariants
 
@@ -35,13 +35,13 @@ Any other object fails the dump: php-parser emits none.
 
 ## Termination
 
-Each step either writes one value or closes one frame. Every value belongs to exactly one container, since the AST is a tree, so each value is resolved once and each frame is pushed and popped once.
+For finite, acyclic input, assume each node or comment conversion terminates and produces a finite, acyclic representation. Each iteration consumes one member or pops one frame. Each occurrence of a container pushes one frame, even when several members refer to the same container. Once all members have been consumed, the remaining frames close and the stack empties.
 
 ## Edge Cases
 
-- `<?php $x = 1 . 1 . … . 1;` with 5000 `. 1` terms: PHP runs it. `json_encode` at its largest depth, `2147483647`, still fails ("Maximum stack depth exceeded") at about 3250 levels on an 8 MB stack. The writer emits all 5001 `Scalar_Int` nodes.
+- For a concatenation of 5,001 integer literals, the writer emits 5,001 `Scalar_Int` nodes. See [recursive encoder limits](impl.md#apis).
 - `[]` from a node with no statements: written as `[]`, as `json_encode` does.
-- `<?php $x = 1e999;`: PHP prints `float(INF)` for `$x`. php-parser yields a `Scalar_Float` whose value is infinite, and the writer emits `"value":1e999`. `-1e999` is an `Expr_UnaryMinus` over the same `Scalar_Float`, so a literal never yields a negative float leaf.
+- `<?php $x = 1e999;` yields a `Scalar_Float` with `"value":1e999`. The assignment prints nothing. A leading minus produces `Expr_UnaryMinus` around the positive literal.
 - Raw FE and FF use distinct escapes `\udcfe` and `\udcff`. Genuine U+FFFD keeps its escape `\ufffd`.
 - NaN: no PHP literal parses to a NaN `Scalar_Float`, so a source file never reaches the encoding failure through a float.
 

@@ -7,8 +7,12 @@
 - **Abstract**: `AbcBinary` (implemented by `BinPhpParser`)
 - **Exceptions**: `ExternalBinaryNotFoundException`, `ExternalBinaryInvalidException`, `ExternalBinaryArgumentMissException` — all extend `RuntimeException`
 - **Dependency roles**: Data holders: `BinaryResult`, `BinPhpParser.DumpType`. Orchestrator: `BinPhpParser`. Helper: `AbcBinary` (process lifecycle framework, inputs by subclass override).
-- **Modules and visibility**: One Gradle module (`externs-phpparser`, `explicitApi()`). `AbcBinary` and `BinaryResult` are public in the `binary` subpackage; `BinPhpParser`, the exceptions, and the top-level helpers are public in the root package `edu.jhu.cobra.externs.phpparser`. `readPhpVersion` is internal.
-- **Named values** (all constants in code, each fixed by the bundled resources or the platform): `EXECUTION_TIMEOUT_MILLIS` and `TERMINATION_GRACE_MILLIS` (internal, `AbcBinary.kt`), `VERSION_PROBE_TIMEOUT_SECONDS` (internal) and `VERSION_COMPONENT_COUNT` (private, `PhpVersionValidation.kt`), `CRC_BUFFER_SIZE` (private, `ArchiveExtraction.kt`), `PARSER_VERSION` (public, `BinPhpParser.kt`, the bundled release used by graph-cache consumers), `MIN_PHP_VERSION`, `PHP_CLI_VERSION`, `OS_TOKEN_BY_NAME_FRAGMENT`, `ARCH_TOKEN_BY_NAME_FRAGMENT`, `BUNDLED_BINARY_CRC32`, `DUMP_SCRIPT_RESOURCE` (private, `BinPhpParser.kt`).
+- **Modules and visibility** — The root build maps `:jhu-seclab-cobra-externs-phpparser` to `externs-phpparser/` and the module enables `explicitApi()`. The `binary` subpackage exports `AbcBinary` and `BinaryResult`. The root package `edu.jhu.cobra.externs.phpparser` exports `BinPhpParser`, the exceptions and public helpers. It keeps `readPhpVersion`, `publishFile` and `ByteArray.crc32ChecksumString` internal.
+- **Named values** by source file
+  - `AbcBinary.kt` defines the internal `EXECUTION_TIMEOUT_MILLIS` and `TERMINATION_GRACE_MILLIS`.
+  - `PhpVersionValidation.kt` defines the internal `VERSION_PROBE_TIMEOUT_SECONDS`, private `VERSION_COMPONENT_COUNT` and private patterns `PHP_VERSION_OUTPUT_REGEX` for probe output and `VERSION_FORMAT_REGEX` for minimum versions.
+  - `ArchiveExtraction.kt` sets the private `CRC_BUFFER_SIZE`.
+  - `BinPhpParser.kt` exports `PARSER_VERSION` for graph cache consumers. Its private values include `MIN_PHP_VERSION`, `PHP_CLI_VERSION`, `OS_TOKEN_BY_NAME_FRAGMENT`, `ARCH_TOKEN_BY_NAME_FRAGMENT`, `BUNDLED_BINARY_CRC32` and `DUMP_SCRIPT_RESOURCE`. The private `TARGET_ARGUMENT` supplies `"entryFile"` for the missing-target diagnostic.
 
 `AbcBinary` defines the process execution framework: command array construction (abstract, assembled by the subclass from its own typed configuration), process spawning bounded by a fixed liveness backstop, and output caching. `BinPhpParser` extends it with PHP-specific binary resolution (bundled extraction with CRC32 or system PATH search), platform normalization, its typed per-run configuration, explicit parser CLI flag assembly and scoped execution. `BinaryResult` is a passive data holder pairing exit code with output file reference. Stateless top-level helpers are split by responsibility: `ExecutableSearch.kt` (binary lookup), `PhpVersionValidation.kt` (interpreter version probing and comparison), and `ArchiveExtraction.kt` (ZIP extraction, file publication, and CRC32 checksums).
 
@@ -39,10 +43,12 @@ describe immutable bundled resources and platforms; shared extracted resources a
 - **Errors**: Implementation-specific.
 
 `execute(): BinaryResult` (open)
-- **Behavior**: Creates the working directory if absent. Computes a cache key via SHA-1 over the NUL-joined command array. When caching is enabled and the cache file exists, returns it without spawning. Each process writes stdout and stderr to its own temporary file. The caller waits up to the execution backstop. On backstop expiry, destroys the process (graceful, then forcible after the termination grace), reaps it, and appends a timeout note to the output file. If caching is enabled and the process exits with code 0, `execute()` moves the temporary file to the cache path and returns the cache file in `BinaryResult.output`. Calls with the same command and working directory can therefore return the same file. An interrupted wait reaps the process, re-sets the interrupt flag, and propagates `InterruptedException`.
+- **Behavior** — Create the working directory if absent. Use SHA-1 over the NUL-separated command arguments as the cache key. Changing file contents at the same path leaves the key unchanged. With caching enabled, return code 0 and the existing cache file on a hit. Otherwise capture both streams in a new temporary file. If caching is enabled and the process exits with code 0, move the file to the cache path and return the cache file. In all other cases return the temporary file.
+  - On timeout, request termination, wait for the grace period and force termination if necessary. Reap the process before appending the timeout note.
+  - An interrupt during the initial wait starts the same cleanup. If cleanup completes, restore the interrupt flag and rethrow. An interrupt during cleanup can propagate before the process is reaped.
 - **Input**: None (reads from subclass state).
 - **Output**: `BinaryResult` — the process exit code on completion, -1 on backstop expiry.
-- **Errors**: `IOException` from process start when the binary is missing or not executable; `InterruptedException` from an interrupted wait; errors from `getCommandArray()`.
+- **Errors** — Directory creation, output file creation, process startup, timeout recording and cache publication can throw `IOException`. Waits can throw `InterruptedException`. Errors from `getCommandArray()` propagate.
 
 ### BinPhpParser
 
@@ -84,8 +90,9 @@ describe immutable bundled resources and platforms; shared extracted resources a
 - **Errors**: Propagates any exception from `tmpConfig` or `execute()`, including `InterruptedException`. The configuration is restored on every path. One instance serves one run at a time (see Design Overview).
 
 **Construction**:
-- PHP binary resolution: caller-supplied (validated `>= MIN_PHP_VERSION`, 7.4, the version the bundled PHAR's Composer platform check requires) > bundled ZIP extraction for the normalized platform (with CRC32 check) > system PATH search (first executable named `php` on PATH, validated against the minimum; validation failure does not search later PATH entries). Hosts with no bundled variant, or a missing bundled resource, go straight to the PATH search. Throws `ExternalBinaryNotFoundException` when all fail; throws `ExternalBinaryInvalidException` when a caller-supplied interpreter is below the minimum version.
-- Parser binary resolution: caller-supplied (not validated; must be a php-parser PHAR, which the wrapper script loads with `Phar::loadPhar`) > bundled ZIP extraction (with CRC32 check). Throws `ExternalBinaryNotFoundException` when the bundled resource is absent.
+- **PHP interpreter** — A supplied `phpBinary` must meet `MIN_PHP_VERSION` (7.4). When the caller omits `phpBinary`, discovery uses the bundled interpreter for the normalized platform and falls back to `PATH` for unknown platforms or missing bundles. Only the first executable match for `php` is probed. A missing or too-old match raises `ExternalBinaryNotFoundException`. A failed version probe or a supplied interpreter below the minimum raises `ExternalBinaryInvalidException`.
+  - **Windows aarch64** — Static inspection of `resolveBundledPhp` shows a possible exception to the promised fallback. The checksum table lacks this platform. If the extracted file is absent, both checksums are null, so the reuse check can select the absent path before the resource or `PATH` lookup.
+- **Parser PHAR** — Construction accepts a supplied `parserBinary` without validation. At execution, `Phar::loadPhar` must be able to load it and the archive must provide `vendor/autoload.php` and compatible PHP-Parser classes. Without an override, a CRC32 mismatch triggers extraction of the bundled PHAR. A missing required archive or entry raises `ExternalBinaryNotFoundException`.
 - wrapper script publication: reads the `DUMP_SCRIPT_RESOURCE` classpath resource, computes its CRC32, and publishes it through [`publishFile`](#archiveextractionkt) as `workTmpDir/php_parse-<crc32>.php` unless a file of that name with that CRC32 exists. The checksum in the name makes a changed script a changed command line, so the output cache never returns output of an earlier script. Throws `ExternalBinaryNotFoundException` when the resource is absent.
 - A pre-existing extraction under `workTmpDir` whose CRC32 matches `BUNDLED_BINARY_CRC32` is reused; extraction is skipped.
 - An extracted interpreter that cannot be marked executable throws `ExternalBinaryInvalidException`.
@@ -95,7 +102,7 @@ describe immutable bundled resources and platforms; shared extracted resources a
 **Responsibility**: Immutable data holder for an execution outcome. Public data class, `binary` subpackage.
 
 **State/Fields**:
-- `code: Int` — Process exit code. 0 = success, -1 = backstop expiry, other values as returned by the process.
+- `code: Int` holds the process exit code, 0 for cache reuse or −1 on timeout. Code 0 alone does not guarantee a dump.
 - `output: File` — File containing captured stdout+stderr.
 
 ---

@@ -26,17 +26,17 @@
 
 ## Developer Instructions
 
-- Toolchain: JDK 8 (foojay-resolved), Kotlin 2.4.20, ktlint 1.8.0 (plugin 14.2.0), detekt 1.23.8 with `config/detekt/detekt.yml`.
+- Run Gradle on a supported JDK at least as new as `minJava`. The project sets `minJava` to 21 and accepts targets of 8 or later. See `gradle/libs.versions.toml` for tool versions and `config/detekt/detekt.yml` for detekt settings.
 - Quality gate: `./gradlew detekt ktlintCheck build -q`; auto-format with `./gradlew ktlintFormat -q`.
 - Process-reaping fixtures capture the real started `Process` in a test-only owner scope before readiness I/O. The scope covers readiness and execution and reaps a live process on every exit, including readiness errors; duration getters only return immutable values. Scoped constructor instrumentation matches the fixture command, is always removed, and runs in isolated tests. Timeout and readiness-failure tests use slow `sh` wrappers on PATH and retain `kill -0` liveness assertions.
-- Performance benchmarks are tagged `performance` and excluded from `test`; run `./gradlew performanceTest`.
+- See [performance checks](performance.md#workload-and-method).
 - Bundled binary checksums (`BUNDLED_BINARY_CRC32`) must be updated whenever a resource zip is replaced. The wrapper script needs no stored checksum: it is computed from the resource.
 - `edu.jhu.cobra.externs.phpparser.PARSER_VERSION` is the public immutable release constant used by bundled PHAR lookup and downstream graph cache keys; it names the `php-parser-<version>.zip` resource.
-- AST node reference (all nodeTypes, subnodes, constants, JSON format): [research/index.md](research/index.md).
-- JSON output: top-level is `Stmt[]` array. Each node has `"nodeType"` string + `"attributes"` object + subnode keys.
+- See [selected PHP-Parser node and serialization examples](research/index.md) for the bundled parser.
+- See [node fields](research/php_parser_ast_format.md#json-structure) and [container encoding](spec.md#value-kinds).
 - Supported `attributes` keys include: `startLine`, `endLine`, `startTokenPos`, `endTokenPos`, `startFilePos`, `endFilePos`, `comments`.
-- `flags` is a bitmask: combine with `|`, test with `&`. Values: PUBLIC=1, PROTECTED=2, PRIVATE=4, STATIC=8, ABSTRACT=16, FINAL=32, READONLY=64.
-- Nullable subnodes serialize as JSON `null`. Array subnodes serialize as JSON arrays (may contain `null` elements, e.g. `Expr_Array.items`).
+- See [modifier flags](research/php_parser_ast_constants.md#modifier-flags).
+- See [array and list items](research/php_parser_ast_expressions.md#array-and-list) for omitted destructuring elements.
 - `Name.name` is a single string (`"Foo\Bar"`), not a `parts` array. Use `getParts()` for array form.
 
 ## Design-specific
@@ -45,10 +45,10 @@
 
 - Create a distinct instance for each concurrent worker; binary ownership and shared resource publication: [design](design.md#design-overview).
 - `DumpType.JSON` (`--json-dump`) yields the JSON AST consumed downstream.
-- Parser output file (`BinaryResult.output`) contains raw JSON prepended with `====> File ...` header lines, which the wrapper script writes to stderr as `php-parse` does. Downstream parser must skip non-JSON prefix.
+- For the file header, operation headers and optional PHP text, see [output framing](llms/php-parser-guide.md#gotchas).
 - The wrapper script runs the operations in command-line order, as `php-parse` does: `--resolve-names` before the dump flag resolves names first.
 - With `--with-recovery`, a partial AST can contain `Expr_Error` placeholders. If parsing returns `null`, the wrapper exits with code `0` after diagnostics and emits no AST. See [output checks](llms/php-parser-guide.md#gotchas).
-- Output cache keys on the command line, not file content; a changed file under the same path is a cache hit.
+- See [cache reuse](design.md#abcbinary).
 
 ### NameResolver
 
@@ -57,5 +57,5 @@
 - `Stmt_Namespace` and `Stmt_Use` remain in the AST.
 - The caller resolves `self` and `parent` using the current class declaration.
 - `static` → cannot resolve statically (runtime late binding).
-- The caller resolves unqualified functions and constants using `namespacedName` and its own declaration lookup.
+- For unqualified function and constant references, see [caller lookup](llms/php-parser-guide.md#gotchas).
 - See the [name resolution usage notes](llms/php-parser-guide.md#gotchas) and the [AST reference](research/index.md).
