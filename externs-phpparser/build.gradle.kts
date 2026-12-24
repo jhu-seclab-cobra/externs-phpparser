@@ -58,6 +58,8 @@ tasks.withType<JavaCompile>().configureEach {
 tasks.test {
     jvmArgs("--add-opens=java.base/java.lang=ALL-UNNAMED")
     useJUnitPlatform { excludeTags("performance") }
+    // `DesignLinkTest` reads the pages, so a change of pages alone reruns the task.
+    inputs.dir("../docs").withPropertyName("designPages").withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 tasks.register<Test>("performanceTest") {
