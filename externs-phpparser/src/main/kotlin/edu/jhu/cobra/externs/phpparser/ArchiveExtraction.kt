@@ -17,6 +17,8 @@ import kotlin.io.path.exists
 import kotlin.io.path.inputStream
 import kotlin.io.path.isRegularFile
 
+// Design: docs/design.md#archiveextractionkt
+
 // Streaming buffer for checksum reads; balances syscall count against allocation size.
 private const val CRC_BUFFER_SIZE = 16384
 

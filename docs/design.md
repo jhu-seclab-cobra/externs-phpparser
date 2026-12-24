@@ -26,7 +26,7 @@ describe immutable bundled resources and platforms; shared extracted resources a
 
 ### AbcBinary
 
-**Responsibility**: Abstract framework for configuring, executing, and caching external binary processes. Public abstract class, `binary` subpackage.
+**Responsibility**: Abstract framework for configuring, executing, and caching external binary processes. Public abstract class, `binary` subpackage. Code: `binary/AbcBinary.kt`.
 
 **State/Fields**:
 - `workTmpDir: Path` (public, mutable) — Working directory for process execution, output files, and cache files. Defaults to `{java.io.tmpdir}/cobra/binaries/{className}`.
@@ -52,7 +52,7 @@ describe immutable bundled resources and platforms; shared extracted resources a
 
 ### BinPhpParser
 
-**Responsibility**: PHP-specific binary resolver and AST parser that configures and executes the php-parser binary. Public final class, root package.
+**Responsibility**: PHP-specific binary resolver and AST parser that configures and executes the php-parser binary. Public final class, root package. Code: `BinPhpParser.kt`.
 
 **State/Fields**:
 - `phpBinaryFile: File` (private) — Resolved PHP interpreter (caller-supplied, bundled, or system). Resolved eagerly on construction.
@@ -100,7 +100,7 @@ describe immutable bundled resources and platforms; shared extracted resources a
 
 ### BinaryResult
 
-**Responsibility**: Immutable data holder for an execution outcome. Public data class, `binary` subpackage.
+**Responsibility**: Immutable data holder for an execution outcome. Public data class, `binary` subpackage. Code: `binary/BinaryResult.kt`.
 
 **State/Fields**:
 - `code: Int` holds the process exit code, 0 for cache reuse or −1 on timeout. Code 0 alone does not guarantee a dump.
@@ -112,7 +112,7 @@ describe immutable bundled resources and platforms; shared extracted resources a
 
 ### ExecutableSearch.kt
 
-**`searchBin(under: Path, vararg possibleNames: String): File?`** (public)
+**`searchBin(under: Path, vararg possibleNames: String): File?`** (public). Code: `ExecutableSearch.kt`.
 - **Responsibility**: Look up an executable as a direct child of a directory.
 - **Behavior**: Checks each candidate name as a direct child of `under`, returns the first that is an executable regular file.
 - **Input**: `under` — directory; `possibleNames` — candidate file names.
@@ -128,7 +128,7 @@ describe immutable bundled resources and platforms; shared extracted resources a
 
 ### PhpVersionValidation.kt
 
-**`readPhpVersion(binary: File, probeTimeoutSeconds: Long): String`** (internal)
+**`readPhpVersion(binary: File, probeTimeoutSeconds: Long): String`** (internal). Code: `PhpVersionValidation.kt`.
 - **Responsibility**: Read the version reported by `php -v`.
 - **Behavior**: Spawns `binary -v`, waits up to the probe backstop (`VERSION_PROBE_TIMEOUT_SECONDS`, 10 s), extracts `major.minor.patch` from the first output line via a precompiled regex. A hung probe is force-killed and reaped. Internal so tests can shorten the backstop; production callers use the default.
 - **Input**: `binary` — PHP executable; `probeTimeoutSeconds` — liveness backstop, defaults to the constant.
@@ -144,7 +144,7 @@ describe immutable bundled resources and platforms; shared extracted resources a
 
 ### ArchiveExtraction.kt
 
-**`extractFileFromZip(zipInputStream: InputStream, toOutPath: Path, vararg fromZipPath: Path)`** (public)
+**`extractFileFromZip(zipInputStream: InputStream, toOutPath: Path, vararg fromZipPath: Path)`** (public). Code: `ArchiveExtraction.kt`.
 - **Responsibility**: Extract a single target file from a ZIP archive.
 - **Behavior**: Iterates ZIP entries with path normalization (backslash to forward slash) and publishes the first matching entry through `publishFile`. The input stream is closed on every exit path.
 - **Input**: `zipInputStream` — ZIP stream; `toOutPath` — extraction destination; `fromZipPath` — candidate entry paths within ZIP.
@@ -171,9 +171,9 @@ describe immutable bundled resources and platforms; shared extracted resources a
 **`File.crc32ChecksumString: String?`** (public extension property)
 - **Responsibility**: Convenience delegate to `Path.crc32ChecksumString`.
 
----
-
 ## Exception / Error Types
+
+Code: `Exceptions.kt`
 
 | Exception | Superclass | Raised When |
 |-----------|-----------|-------------|

@@ -6,6 +6,8 @@ import java.io.File
 import kotlin.io.path.Path
 import kotlin.io.path.div
 
+// Design: docs/design.md#binphpparser
+
 // Lowest interpreter version able to run the bundled php-parser PHAR: its Composer platform check requires 7.4.
 private const val MIN_PHP_VERSION = "7.4"
 

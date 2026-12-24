@@ -4,6 +4,8 @@ import java.io.File
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 
+// Design: docs/design.md#phpversionvalidationkt
+
 private val PHP_VERSION_OUTPUT_REGEX = Regex("""PHP (\d+\.\d+\.\d+)""")
 private val VERSION_FORMAT_REGEX = Regex("""^\d+(\.\d+){0,2}$""")
 

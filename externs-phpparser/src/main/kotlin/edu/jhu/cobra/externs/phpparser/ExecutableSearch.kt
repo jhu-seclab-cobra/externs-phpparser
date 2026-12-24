@@ -5,6 +5,8 @@ import java.nio.file.Path
 import kotlin.io.path.Path
 import kotlin.io.path.exists
 
+// Design: docs/design.md#executablesearchkt
+
 /**
  * Looks up an executable file as a direct child of a directory.
  *

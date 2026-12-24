@@ -1,5 +1,7 @@
 package edu.jhu.cobra.externs.phpparser
 
+// Design: docs/design.md#exception--error-types
+
 /**
  * Thrown when a required executable is missing in a certain directory.
  *

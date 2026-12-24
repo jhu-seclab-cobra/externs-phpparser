@@ -11,6 +11,8 @@ import kotlin.io.path.exists
 import kotlin.io.path.moveTo
 import kotlin.io.path.notExists
 
+// Design: docs/design.md#abcbinary
+
 // Liveness backstop for a wedged external process; a bound on hangs, not a tuning knob.
 internal const val EXECUTION_TIMEOUT_MILLIS = 60_000L
 
