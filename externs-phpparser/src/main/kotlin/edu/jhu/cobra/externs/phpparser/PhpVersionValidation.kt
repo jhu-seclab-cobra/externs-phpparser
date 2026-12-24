@@ -38,14 +38,7 @@ private fun probeVersionLine(
     return process.inputStream.bufferedReader(Charsets.UTF_8).use { it.readLine() }
 }
 
-/**
- * Reads the version reported by `php -v`.
- *
- * Internal so tests can shorten the probe backstop; production callers use the default.
- *
- * @throws ExternalBinaryInvalidException when the binary cannot run, hangs past the probe timeout,
- * or its output carries no version.
- */
+/** The version `php -v` reports, or [ExternalBinaryInvalidException]; tests shorten [probeTimeoutSeconds]. */
 internal fun readPhpVersion(
     binary: File,
     probeTimeoutSeconds: Long = VERSION_PROBE_TIMEOUT_SECONDS,
@@ -56,7 +49,6 @@ internal fun readPhpVersion(
         } catch (cause: IOException) {
             throw ExternalBinaryInvalidException(binary.absolutePath, "could not run version probe", cause)
         }
-    // Extract version from output like "PHP 7.4.10 (cli) ..."
     val matchResult = output?.let { PHP_VERSION_OUTPUT_REGEX.find(it) }
     return matchResult?.groupValues?.get(1)
         ?: throw ExternalBinaryInvalidException(binary.absolutePath, "unparsable version output: ${output.orEmpty()}")

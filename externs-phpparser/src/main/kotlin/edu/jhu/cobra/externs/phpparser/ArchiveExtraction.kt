@@ -47,12 +47,7 @@ public fun extractFileFromZip(
     }
 }
 
-/**
- * Writes [inputStream] to [toOutPath], creating its parent directories.
- *
- * Stages the content in a unique sibling file and requests an atomic move to [toOutPath].
- * If the file system does not support atomic moves, the move uses ordinary replacement.
- */
+/** Writes [inputStream] to [toOutPath] through a sibling stage file, moved atomically where supported. */
 internal fun publishFile(
     inputStream: InputStream,
     toOutPath: Path,

@@ -3,10 +3,10 @@ package edu.jhu.cobra.externs.phpparser
 // Design: docs/design.md#exception--error-types
 
 /**
- * Thrown when a required executable is missing in a certain directory.
+ * Thrown when a required executable, bundled resource or ZIP entry is not found.
  *
- * @param name the name of the missing executable
- * @param under the directory in which the executables are missing
+ * @param name the name of the missing file
+ * @param under the place searched, or null for the system
  */
 public class ExternalBinaryNotFoundException(
     public val name: String,
@@ -14,10 +14,10 @@ public class ExternalBinaryNotFoundException(
 ) : RuntimeException("$name does not exist under ${under ?: "the system"}.")
 
 /**
- * Thrown when a located executable fails validation.
+ * Thrown when an executable, or the version string it is checked against, fails validation.
  *
- * @param name the name of the invalid executable
- * @param reason an optional description of why the executable is invalid
+ * @param name the path of the executable, or the rejected version string
+ * @param reason why it is invalid
  * @param cause the underlying failure, when validation failed because of another error
  */
 public class ExternalBinaryInvalidException(

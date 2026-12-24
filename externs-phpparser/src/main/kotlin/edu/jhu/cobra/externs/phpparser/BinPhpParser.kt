@@ -174,16 +174,14 @@ public class BinPhpParser(
             config = config.copy(target = value)
         }
 
-    /**
-     * The type of dump output to produce, defaults to simple expression output.
-     */
+    /** The dump format of the output; the default is [DumpType.S_EXPR]. */
     public var dumpType: DumpType
         get() = config.dumpType
         set(value) {
             config = config.copy(dumpType = value)
         }
 
-    /** Pretty-print the AST output. */
+    /** Writes the PHP source regenerated from the AST to the output, before the dump. */
     public var doPrettyPrint: Boolean
         get() = config.doPrettyPrint
         set(value) {
@@ -197,14 +195,14 @@ public class BinPhpParser(
             config = config.copy(doResolveName = value)
         }
 
-    /** Include column information in output. */
+    /** Adds column numbers to parse error messages. */
     public var doWithColInfo: Boolean
         get() = config.doWithColInfo
         set(value) {
             config = config.copy(doWithColInfo = value)
         }
 
-    /** Include position information in output. */
+    /** Shows line and column ranges in the [DumpType.S_EXPR] dump. */
     public var doWithPositions: Boolean
         get() = config.doWithPositions
         set(value) {
