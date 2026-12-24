@@ -12,7 +12,7 @@
   - `AbcBinary.kt` defines the internal `EXECUTION_TIMEOUT_MILLIS` and `TERMINATION_GRACE_MILLIS`.
   - `PhpVersionValidation.kt` defines the internal `VERSION_PROBE_TIMEOUT_SECONDS`, private `VERSION_COMPONENT_COUNT` and private patterns `PHP_VERSION_OUTPUT_REGEX` for probe output and `VERSION_FORMAT_REGEX` for minimum versions.
   - `ArchiveExtraction.kt` sets the private `CRC_BUFFER_SIZE`.
-  - `BinPhpParser.kt` exports `PARSER_VERSION` for graph cache consumers. Its private values include `MIN_PHP_VERSION`, `PHP_CLI_VERSION`, `OS_TOKEN_BY_NAME_FRAGMENT`, `ARCH_TOKEN_BY_NAME_FRAGMENT`, `BUNDLED_BINARY_CRC32` and `DUMP_SCRIPT_RESOURCE`. The private `TARGET_ARGUMENT` supplies `"entryFile"` for the missing-target diagnostic.
+  - `BinPhpParser.kt` exports `PARSER_VERSION` for graph cache consumers. Its private values include `MIN_PHP_VERSION`, `PHP_CLI_VERSION`, `OS_TOKEN_BY_NAME_FRAGMENT`, `ARCH_TOKEN_BY_NAME_FRAGMENT`, `BUNDLED_BINARY_CRC32`, `PARSER_MEMORY_LIMIT` and `DUMP_SCRIPT_RESOURCE`. The private `TARGET_ARGUMENT` supplies `"entryFile"` for the missing-target diagnostic.
 
 `AbcBinary` defines the process execution framework: command array construction (abstract, assembled by the subclass from its own typed configuration), process spawning bounded by a fixed liveness backstop, and output caching. `BinPhpParser` extends it with PHP-specific binary resolution (bundled extraction with CRC32 or system PATH search), platform normalization, its typed per-run configuration, explicit parser CLI flag assembly and scoped execution. `BinaryResult` is a passive data holder pairing exit code with output file reference. Stateless top-level helpers are split by responsibility: `ExecutableSearch.kt` (binary lookup), `PhpVersionValidation.kt` (interpreter version probing and comparison), and `ArchiveExtraction.kt` (ZIP extraction, file publication, and CRC32 checksums).
 
@@ -77,7 +77,8 @@ describe immutable bundled resources and platforms; shared extracted resources a
 **Methods**:
 
 `getCommandArray(): Array<String>` (override)
-- **Behavior**: Builds the command array in one pass: PHP binary, wrapper script, parser PHAR, each flag whose property is `true` in the order pretty-print, resolve-names, with-column-info, with-positions, with-recovery, dump type flag, target path. Every dump type runs through the wrapper script, so the command shape never depends on `dumpType`.
+- **Behavior**: Builds the command array in one pass: PHP binary, `-d`, `memory_limit=1024M`, wrapper script, parser PHAR, each flag whose property is `true` in the order pretty-print, resolve-names, with-column-info, with-positions, with-recovery, dump type flag, target path. Every dump type runs through the wrapper script, so the command shape never depends on `dumpType`.
+- **Memory limit**: `PARSER_MEMORY_LIMIT` replaces the interpreter's configured `memory_limit`, 128 MB by default, which large data files exceed. It is a cap and reserves nothing, and it keeps one file from taking the host's memory; a caller that runs n parsers at once can spend n × 1024 MB. PHP exits 255 when a file needs more, with `Allowed memory size of <bytes> bytes exhausted` in the output unless the interpreter's configuration neither displays nor logs errors. The measurements behind the value are in [performance](performance.md#resource-constraints).
 - **Input**: Reads `phpBinaryFile`, `dumpScriptFile`, `parserBinaryFile` and one read of `config`.
 - **Output**: `Array<String>`.
 - **Errors**: `ExternalBinaryArgumentMissException` if `target` not set.

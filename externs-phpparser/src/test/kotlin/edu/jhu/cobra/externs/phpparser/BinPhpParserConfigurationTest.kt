@@ -11,6 +11,7 @@ package edu.jhu.cobra.externs.phpparser
  * - `should skip false boolean options in command array` — false excluded
  * - `should set name resolution option in command array` — --resolve-names flag
  * - `should run the dump script against the parser binary` — interpreter, dump script, parser PHAR order
+ * - `should give the interpreter an explicit memory limit` — `-d memory_limit` ahead of the dump script
  * - `command array should match the declared layout for every flag and dump type combination` — 96 targets
  * - `should default every flag to false and read an unset target as a missing argument` — defaults and required target
  */
@@ -128,8 +129,17 @@ internal class BinPhpParserConfigurationTest {
             }
 
         val cmd = parser.getCommandArray()
-        assertTrue(File(cmd[1]).name.matches(Regex("php_parse-[0-9a-f]{8}\\.php")), "Dump script expected: ${cmd.toList()}")
-        assertEquals("php-parser-5.7.0", File(cmd[2]).name)
+        assertTrue(File(cmd[3]).name.matches(Regex("php_parse-[0-9a-f]{8}\\.php")), "Dump script expected: ${cmd.toList()}")
+        assertEquals("php-parser-5.7.0", File(cmd[4]).name)
+    }
+
+    @Test
+    fun `should give the interpreter an explicit memory limit`() {
+        val phpFile = createPhpFile(tempDir, "<?php echo 1;")
+
+        val cmd = BinPhpParser().apply { target = phpFile }.getCommandArray()
+
+        assertEquals(listOf("-d", "memory_limit=1024M"), cmd.slice(1..2))
     }
 
     @Test
@@ -137,7 +147,7 @@ internal class BinPhpParserConfigurationTest {
         val phpFile = createPhpFile(tempDir, "<?php echo 1;")
         val flagNames =
             listOf("--pretty-print", "--resolve-names", "--with-column-info", "--with-positions", "--with-recovery")
-        val prefix = BinPhpParser().apply { target = phpFile }.getCommandArray().take(3)
+        val prefix = BinPhpParser().apply { target = phpFile }.getCommandArray().take(5)
         for (type in BinPhpParser.DumpType.entries) {
             for (mask in 0 until (1 shl flagNames.size)) {
                 val parser =

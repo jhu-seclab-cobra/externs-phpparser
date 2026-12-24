@@ -61,7 +61,7 @@ internal class BinPhpParserConcurrencyTest {
                 val directory = Files.createDirectory(tempDir.resolve(name))
                 val php = Files.copy(Paths.get(seed[0]), directory.resolve("php")).toFile()
                 check(php.setExecutable(true))
-                val phar = Files.copy(Paths.get(seed[2]), directory.resolve("parser.phar")).toFile()
+                val phar = Files.copy(Paths.get(seed[4]), directory.resolve("parser.phar")).toFile()
                 BinPhpParser(php, phar).apply {
                     target = source
                     dumpType = BinPhpParser.DumpType.JSON

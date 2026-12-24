@@ -24,6 +24,7 @@ package edu.jhu.cobra.externs.phpparser
  * - `should parse empty PHP file` — empty file succeeds
  * - `should parse PHP file with only HTML` — HTML-only succeeds
  * - `should parse PHP 8 features` — enum/union type/readonly
+ * - `should parse a file that needs more memory than PHP's default limit` — about 150 MB of parser memory
  */
 
 import org.junit.jupiter.api.io.TempDir
@@ -295,5 +296,21 @@ internal class BinPhpParserExecutionTest {
         val json = result.output.readText()
         assertTrue(json.contains("Stmt_Enum"), "Should contain enum")
         assertTrue(json.contains("UnionType"), "Should contain union type")
+    }
+
+    @Test
+    fun `should parse a file that needs more memory than PHP's default limit`() {
+        // 60,000 array items take the parser process 147 MB; PHP's default limit is 128 MB.
+        val phpFile = createPhpFile(tempDir, "<?php \$a = [" + "1,".repeat(60_000) + "];")
+        val result =
+            BinPhpParser()
+                .apply {
+                    target = phpFile
+                    dumpType = BinPhpParser.DumpType.JSON
+                    doResolveName = true
+                }.execute()
+        // The first lines of a failed run's output hold PHP's error.
+        assertEquals(0, result.code, result.output.useLines { it.take(5).joinToString("\n") })
+        result.output.delete()
     }
 }

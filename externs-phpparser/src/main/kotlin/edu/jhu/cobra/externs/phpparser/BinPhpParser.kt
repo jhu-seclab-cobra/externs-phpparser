@@ -45,6 +45,10 @@ private val BUNDLED_BINARY_CRC32 =
         "php-parser-$PARSER_VERSION" to "95f828b5",
     )
 
+// `memory_limit` of each parser process, in place of PHP's default of 128M, which large data files exceed. The
+// largest need measured over dataset files is 792 MB. It caps what one file can take from the host.
+private const val PARSER_MEMORY_LIMIT = "1024M"
+
 // Classpath resource of the Dump Script, run with the parser PHAR as its first argument.
 private const val DUMP_SCRIPT_RESOURCE = "php_parse.php"
 
@@ -225,6 +229,8 @@ public class BinPhpParser(
             )
         return buildList {
             add(phpBinaryFile.absolutePath)
+            add("-d")
+            add("memory_limit=$PARSER_MEMORY_LIMIT")
             add(dumpScriptFile.absolutePath)
             add(parserBinaryFile.absolutePath)
             for ((enabled, flag) in flags) if (enabled) add(flag)
