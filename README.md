@@ -6,7 +6,7 @@
 [![last commit](https://img.shields.io/github/last-commit/jhu-seclab-cobra/externs-phpparser)](https://github.com/jhu-seclab-cobra/externs-phpparser/commits/main)
 [![JitPack](https://jitpack.io/v/jhu-seclab-cobra/externs-phpparser.svg)](https://jitpack.io/#jhu-seclab-cobra/externs-phpparser)
 ![Repo Size](https://img.shields.io/github/repo-size/jhu-seclab-cobra/externs-phpparser)
-[![license](https://img.shields.io/github/license/jhu-seclab-cobra/externs-phpparser)](./LICENSE)
+[![GPL-2.0-or-later](https://img.shields.io/badge/license-GPL--2.0--or--later-blue.svg)](LICENSE)
 
 > The name identifies the external PHP parser adapter.
 
@@ -68,4 +68,8 @@ Agent-consumable documentation index at [docs/llms.txt](docs/llms.txt) (llmstxt.
 
 ## License
 
-`GPL-2.0` — see [LICENSE](LICENSE).
+[GPL-2.0-or-later](LICENSE)
+
+Copyright (C) 2025-2026 samhsu-dev and JHU-SecLab
+
+This program is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version.
