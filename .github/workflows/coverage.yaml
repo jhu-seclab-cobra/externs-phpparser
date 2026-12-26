@@ -2,30 +2,33 @@ name: Code Coverage
 
 on:
   push:
-    branches: [ main ]
+    branches: [main]
   pull_request:
+
+permissions:
+  contents: read
 
 jobs:
   coverage:
     runs-on: ubuntu-latest
+    env:
+      HAS_CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN != '' }}
 
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v7
 
-      - name: Set up JDK
-        uses: actions/setup-java@v3
+      - uses: actions/setup-java@v6
         with:
-          distribution: 'temurin'
-          java-version: 17
+          distribution: temurin
+          java-version: '21'
 
-      - name: Grant permission
-        run: chmod +x ./gradlew
+      - name: Run tests and generate coverage reports
+        run: ./gradlew test koverXmlReport
 
-      - name: Generate coverage report
-        run: ./gradlew :jhu-seclab-cobra-externs-phpparser:test :jhu-seclab-cobra-externs-phpparser:koverXmlReport
-
-      - name: Upload to Codecov
-        uses: codecov/codecov-action@v3
+      - name: Upload coverage to Codecov
+        if: env.HAS_CODECOV_TOKEN == 'true'
+        uses: codecov/codecov-action@v7
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
-          files: ./externs-phpparser/build/reports/kover/report.xml
+          files: externs-phpparser/build/reports/kover/report.xml
+          disable_search: true
